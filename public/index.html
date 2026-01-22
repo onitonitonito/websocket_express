@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebSocket 채팅</title>
+    <link rel="stylesheet" href="/styles/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>🔮WebSocket 채팅</h1>
+      <div id="status">서버에 연결 중...</div>
+    </header>
+
+    <div id="messages-container">
+      <div id="messages"></div>
+    </div>
+
+    <div id="input-area">
+      <input
+        type="text"
+        id="messageInput"
+        placeholder="메시지를 입력하세요..."
+        disabled
+      />
+      <button id="sendButton" disabled>전송</button>
+    </div>
+
+    <script>
+      const messagesDiv = document.getElementById("messages");
+      const statusDiv = document.getElementById("status");
+      const messageInput = document.getElementById("messageInput");
+      const sendButton = document.getElementById("sendButton");
+
+      // WebSocket 연결 설정
+      const ws = new WebSocket(`ws://${window.location.host}`);
+
+      // 연결이 열렸을 때
+      ws.onopen = () => {
+        statusDiv.textContent = "서버에 연결되었습니다.";
+        messageInput.disabled = false;
+        sendButton.disabled = false;
+        addMessage("system", "서버에 연결되었습니다.");
+      };
+
+      // 메시지를 받았을 때
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "connection") {
+          addMessage("system", data.message);
+        } else if (data.type === "server") {
+          addMessage("received", data.message);
+        }
+      };
+
+      // 연결이 닫혔을 때
+      ws.onclose = () => {
+        statusDiv.textContent = "서버와의 연결이 끊어졌습니다.";
+        messageInput.disabled = true;
+        sendButton.disabled = true;
+        addMessage("system", "서버와의 연결이 끊어졌습니다.");
+      };
+
+      // 에러 발생 시
+      ws.onerror = (error) => {
+        console.error("WebSocket 오류:", error);
+        addMessage("system", `오류 발생: ${error.message}`);
+      };
+
+      // 메시지 전송 함수
+      function sendMessage() {
+        const message = messageInput.value.trim();
+        if (message) {
+          ws.send(message);
+          addMessage("sent", message);
+          messageInput.value = "";
+        }
+      }
+
+      // 메시지 추가 함수
+      function addMessage(type, text) {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `message ${type}`;
+
+        const time = new Date().toLocaleTimeString();
+        let sender = "";
+
+        // 메시지 타입에 따라 발신자 레이블 추가 및 이모지 크기 조정
+        if (type === "sent") {
+          sender = '<span class="emoji">🧙‍♂️</span><span class="sender-name">[나]</span>';
+        } else if (type === "received") {
+          sender = '<span class="emoji">🤖</span><span class="sender-name">[서버]</span>';
+        }
+
+        if (type === "system") {
+          messageDiv.innerHTML = `
+            <div class="message-inner">
+              <span class="message-content">${text}</span>
+              <span class="message-time">${time}</span>
+            </div>
+          `;
+        } else {
+          messageDiv.innerHTML = `
+            <div class="message-inner">
+              <div class="message-main">
+                <span class="message-sender">${sender}</span>
+                <span class="message-content">${text}</span>
+              </div>
+              <span class="message-time">${time}</span>
+            </div>
+          `;
+        }
+
+        messagesDiv.appendChild(messageDiv);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+
+      // 이벤트 리스너 등록
+      sendButton.addEventListener("click", sendMessage);
+      messageInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          sendMessage();
+        }
+      });
+    </script>
+  </body>
+</html>

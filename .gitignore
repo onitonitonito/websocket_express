@@ -1,0 +1,14 @@
+# 환경 변수
+.env .env.local
+
+# 로그 파일
+.log npm-debug.log
+
+# 운영체제 생성 파일
+.DS_Store Thumbs.db
+
+# IDE 설정 (선택사항)
+.vscode/ .idea/ false
+
+#npm 모듈폴더
+node_modules/
